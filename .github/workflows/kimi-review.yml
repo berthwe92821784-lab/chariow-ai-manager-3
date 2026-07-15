@@ -1,0 +1,37 @@
+name: Kimi AI Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  kimi-review:
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request' || 
+      (github.event_name == 'issue_comment' && 
+       (contains(github.event.comment.body, '/review') || 
+        contains(github.event.comment.body, '/ask')))
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Kimi Code Review
+        uses: berthwe92821784-lab/kimi-code-review-action@main
+        with:
+          moonshot-api-key: ${{ secrets.MOONSHOT_API_KEY }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          review-mode: 'incremental'
+          model: 'kimi-k2.5'
+          max-files: '50'
+          exclude-patterns: '**/migrations/**,**/tests/**,**/__pycache__/**'
